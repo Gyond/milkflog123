@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 150" width="200" height="150" role="img" aria-label="还在打盹的奶蛙">
+  <ellipse cx="100" cy="128" rx="62" ry="9" fill="#EAD8AE" opacity=".7"/>
+  <path d="M100 30c29 0 49 20 49 48s-20 42-49 42-49-14-49-42 20-48 49-48Z" fill="#FFE28E"/>
+  <path d="M100 30c29 0 49 20 49 48 0 5-.4 9.6-1.2 13.8-6.6-7.4-24-12.4-47.8-12.4S58.8 84.4 52.2 91.8C51.4 87.6 51 83 51 78c0-28 20-48 49-48Z" fill="#FFEBAE"/>
+  <path d="M76 63c4-5 10-5 14 0" fill="none" stroke="#8A7440" stroke-width="3.6" stroke-linecap="round"/>
+  <path d="M110 63c4-5 10-5 14 0" fill="none" stroke="#8A7440" stroke-width="3.6" stroke-linecap="round"/>
+  <path d="M92 88c3 3 6 4.4 8 4.4s5-1.4 8-4.4" fill="none" stroke="#8A7440" stroke-width="3.4" stroke-linecap="round"/>
+  <path d="M146 46h11m-5-5v10" stroke="#C9B47A" stroke-width="3" stroke-linecap="round" opacity=".9"/>
+  <path d="M160 26h9m-4.5-4.5v9" stroke="#C9B47A" stroke-width="2.6" stroke-linecap="round" opacity=".7"/>
+  <circle cx="100" cy="128" r="0" fill="none"/>
+</svg>
