@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>奶蛙引擎自测台 · engine selftest</title>
+<!--
+  这是 js/engine.js 的本地调试页，不是产品页面，不引用 css/style.css。
+  用法：
+    1) 双击 start.bat（必须是 http:// 打开，file:// 下浏览器会拦 wasm）
+    2) 打开 http://127.0.0.1:8123/selftest.html
+    3) 点「初始化引擎」等模型下完 → 选一张照片 / 用摄像头抓帧 → 看 JSON
+-->
+<style>
+  :root { color-scheme: light dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 24px 20px 60px;
+    font: 14px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    background: #10130f; color: #e8ecd8;
+  }
+  h1 { font-size: 18px; margin: 0 0 4px; letter-spacing: .04em; }
+  h1 small { font-weight: 400; opacity: .55; font-size: 12px; }
+  .wrap { max-width: 1080px; margin: 0 auto; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 12px 0; }
+  .card {
+    border: 1px solid #2f3a28; border-radius: 10px; padding: 14px 16px;
+    background: #171b14; margin: 14px 0;
+  }
+  .card > h2 { font-size: 13px; margin: 0 0 10px; color: #cfe08a; letter-spacing: .06em; }
+  button {
+    font: inherit; padding: 8px 14px; border-radius: 8px; cursor: pointer;
+    border: 1px solid #55672f; background: #253018; color: #e8f3c8;
+  }
+  button:hover:not(:disabled) { background: #2f3d1e; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  button.primary { background: #b6d94a; border-color: #b6d94a; color: #1a2008; font-weight: 700; }
+  button.danger { border-color: #7a3a3a; background: #33191a; color: #ffd9d9; }
+  .k { opacity: .6; }
+  .v { color: #f3f8e2; word-break: break-all; }
+  .pill { padding: 1px 8px; border-radius: 99px; border: 1px solid currentColor; font-size: 12px; }
+  .s-idle { color: #9aa08c; } .s-loading { color: #e3c66a; } .s-ready { color: #9ede6a; }
+  .s-error { color: #ff8a8a; } .s-unsupported { color: #ff9a5a; }
+  pre {
+    margin: 0; padding: 12px; border-radius: 8px; background: #0b0d09;
+    border: 1px solid #26301e; overflow: auto; max-height: 460px;
+    font-size: 12px; line-height: 1.5; white-space: pre-wrap; word-break: break-word;
+  }
+  pre.err { border-color: #6b2c2c; color: #ffc9c9; }
+  progress { width: 100%; height: 10px; accent-color: #b6d94a; }
+  video, canvas.preview {
+    width: 100%; max-width: 380px; border-radius: 8px; background: #000;
+    border: 1px solid #2f3a28; display: block;
+  }
+  .hint { opacity: .6; font-size: 12px; }
+  .grid { display: grid; grid-template-columns: 160px 1fr; gap: 2px 14px; }
+  .grid > div { min-width: 0; }
+  .log { max-height: 200px; overflow: auto; background: #0b0d09; border: 1px solid #26301e;
+         border-radius: 8px; padding: 10px; font-size: 12px; }
+  .log div { opacity: .8; } .log div:last-child { opacity: 1; color: #cfe08a; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>奶蛙引擎自测台 <small>engine.js v<span id="ver">-</span> · 调试页，不是产品界面</small></h1>
+
+  <!-- 1. 状态 -->
+  <div class="card">
+    <h2>1 · 环境与状态</h2>
+    <div class="grid">
+      <div class="k">引擎状态</div><div><span id="status" class="pill s-idle">-</span></div>
+      <div class="k">协议</div><div class="v" id="proto">-</div>
+      <div class="k">引擎对象</div><div class="v" id="api">-</div>
+      <div class="k">动作条数</div><div class="v" id="poses">-</div>
+      <div class="k">资源来源</div><div class="v" id="cfg">-</div>
+      <div class="k">能力检测</div><div class="v" id="caps">-</div>
+      <div class="k">pose 模型</div><div class="v" id="url-pose">-</div>
+      <div class="k">vision 运行时</div><div class="v" id="url-lib">-</div>
+      <div class="k">预计下载</div><div class="v" id="url-bytes">-</div>
+    </div>
+    <div class="row">
+      <button id="btn-init" class="primary">初始化引擎（下载模型）</button>
+      <button id="btn-dispose" class="danger" disabled>dispose()</button>
+      <span class="hint" id="init-hint">首次约 20+ MB，之后走 HTTP 缓存</span>
+    </div>
+    <progress id="bar" value="0" max="1"></progress>
+    <div class="log" id="log" style="margin-top:10px"><div>就绪：等待初始化…</div></div>
+  </div>
+
+  <!-- 2. 照片 -->
+  <div class="card">
+    <h2>2 · 上传照片测一帧</h2>
+    <div class="row">
+      <input type="file" id="file" accept="image/*">
+      <label class="hint">指定动作
+        <select id="target"></select>
+      </label>
+      <label class="hint">samples
+        <input id="samples" type="number" value="1" min="1" max="24" style="width:64px">
+      </label>
+      <button id="btn-analyze" disabled>analyze(图片)</button>
+    </div>
+    <div class="row"><canvas class="preview" id="preview" width="380" height="285"></canvas></div>
+    <div class="grid" style="margin-bottom:10px">
+      <div class="k">耗时</div><div class="v" id="ms">-</div>
+      <div class="k">分数 / 匹配动作</div><div class="v" id="brief">-</div>
+      <div class="k">错误码</div><div class="v" id="code">-</div>
+    </div>
+    <pre id="out">// 等待 analyze…</pre>
+  </div>
+
+  <!-- 3. 摄像头 -->
+  <div class="card">
+    <h2>3 · 摄像头抓 3 秒 10 帧</h2>
+    <div class="row">
+      <button id="btn-cam" disabled>开启摄像头并抓帧</button>
+      <button id="btn-cam-stop" class="danger" disabled>停止</button>
+      <span class="hint">调试页直接用 getUserMedia，不走 js/camera.js 的规则</span>
+    </div>
+    <div class="row"><video id="video" playsinline muted autoplay></video></div>
+    <pre id="out2">// 摄像头结果会打印在这里</pre>
+  </div>
+
+  <!-- 4. probe -->
+  <div class="card">
+    <h2>4 · probe（快速探测，不评分）</h2>
+    <div class="row"><button id="btn-probe" disabled>probe(当前照片 / 摄像头画面)</button></div>
+    <pre id="out3">// probe 结果</pre>
+  </div>
+
+</div>
+
+<script defer src="js/contract.js"></script>
+<script defer src="js/engine.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var $ = function (id) { return document.getElementById(id); };
+  var engine = null;
+  var lastFile = null;
+  var camStream = null;
+
+  /* ---------- 小工具 ---------- */
+  function log(msg) {
+    var box = $('log');
+    var d = document.createElement('div');
+    var t = new Date();
+    d.textContent = '[' + t.toTimeString().slice(0, 8) + '] ' + msg;
+    box.appendChild(d);
+    box.scrollTop = box.scrollHeight;
+    while (box.childNodes.length > 200) box.removeChild(box.firstChild);
+  }
+  function fmtBytes(n) {
+    if (!isFinite(n)) return '-';
+    return (n / 1048576).toFixed(1) + ' MB';
+  }
+  function show(el, text, isErr) {
+    el.textContent = typeof text === 'string' ? text : JSON.stringify(text, null, 2);
+    el.className = isErr ? 'err' : '';
+  }
+  function pretty(obj) { return JSON.stringify(obj, null, 2); }
+  function setStatus(s) {
+    var el = $('status');
+    el.textContent = s || '-';
+    el.className = 'pill s-' + (s || 'idle');
+  }
+
+  /* ---------- 启动时把环境信息填好 ---------- */
+  function boot() {
+    engine = window.MilkFrogEngine;
+    var ver = engine && engine.version;
+    $('ver').textContent = ver || '未加载';
+
+    $('proto').textContent = location.protocol + '  ' +
+      (location.protocol === 'file:' ? '（❌ file:// 下 wasm 会被拦，请用 start.bat 起服务）' : '（✓ 可用）');
+    $('proto').style.color = location.protocol === 'file:' ? '#ff8a8a' : '';
+
+    if (!engine) {
+      $('api').textContent = '❌ window.MilkFrogEngine 不存在：js/engine.js 没加载成功';
+      $('api').style.color = '#ff8a8a';
+      log('错误：找不到 window.MilkFrogEngine');
+      return;
+    }
+    $('api').textContent = '✓ window.MilkFrogEngine 已就绪（' +
+      ['init', 'probe', 'analyze', 'dispose'].filter(function (k) { return typeof engine[k] === 'function'; }).join(' / ') + '）';
+
+    var poses = window.MILK_FROG_POSES;
+    $('poses').textContent = Array.isArray(poses) ? (poses.length + ' 条（contract.js ✓）') : '❌ contract.js 没加载';
+    if (!Array.isArray(poses)) $('poses').style.color = '#ff8a8a';
+
+    /* 模型 URL 从引擎 internals 拿，拿不到就退回静态文案 */
+    var urls = null;
+    try {
+      var I = (engine && engine._internals) || (window.MilkFrogEngine && window.MilkFrogEngine._internals);
+      if (I && typeof I.urls === 'function') urls = I.urls();
+    } catch (e) { /* 忽略 */ }
+
+    if (urls) {
+      $('url-pose').textContent = urls.pose.join('\n         ↓ 失败兜底\n         ');
+      /* 每个源打印「bundle + wasm 目录」成对信息：本地优先，CDN 兜底 */
+      $('url-lib').textContent = urls.bundles.map(function (b, i) {
+        return (i + 1) + '. [' + b.origin + '] ' + b.bundle + '\n         wasm: ' + b.wasm;
+      }).join('\n      ↓ 失败兜底\n      ');
+      $('url-bytes').textContent = 'wasm ' + fmtBytes(urls.wasmBytes) +
+        ' + pose ' + fmtBytes(urls.poseBytes) +
+        ' ≈ ' + fmtBytes(urls.wasmBytes + urls.poseBytes);
+      $('cfg').textContent = 'assetBase = ' + JSON.stringify(urls.config.assetBase) +
+        '，allowRemoteFallback = ' + urls.config.allowRemoteFallback +
+        '\n         （控制台改 window.MILK_FROG_ENGINE_CONFIG 可覆盖）';
+    } else {
+      $('url-pose').textContent = 'pose_landmarker_lite.task（lite）';
+      $('url-lib').textContent = '@mediapipe/tasks-vision@1.2.3';
+      $('url-bytes').textContent = '≈ 20.6 MB';
+    }
+
+    /* 能力检测：同步、零下载 */
+    try {
+      var caps = (typeof engine.capabilities === 'function') ? engine.capabilities() : null;
+      if (caps) {
+        $('caps').textContent = 'supported=' + caps.supported + ' / wasm=' + caps.wasm +
+          ' / dom=' + caps.dom + ' / fileProtocol=' + caps.fileProtocol +
+          ' / contract=' + caps.contract + ' / 已下载模型=' + caps.downloaded;
+      } else {
+        $('caps').textContent = '引擎没有 capabilities()（旧版 engine.js）';
+      }
+    } catch (e) { $('caps').textContent = '能力检测失败：' + e.message; }
+
+    /* 动作下拉 */
+    var sel = $('target');
+    var opt0 = document.createElement('option');
+    opt0.value = '';
+    opt0.textContent = '自动匹配全部 11 个动作';
+    sel.appendChild(opt0);
+    (Array.isArray(poses) ? poses : []).forEach(function (p) {
+      var o = document.createElement('option');
+      o.value = p.id;
+      o.textContent = p.id + ' · ' + (p.name || '') + ' · 难度 ' + (p.difficulty || '?');
+      sel.appendChild(o);
+    });
+
+    setStatus(engine.status || 'idle');
+    $('btn-init').disabled = false;
+    log('引擎已加载：version=' + ver + '，status=' + engine.status);
+  }
+
+  /* ---------- 初始化 ---------- */
+  function init() {
+    if (!engine) return Promise.resolve();
+    if (engine.status === 'ready') { log('已经是 ready，跳过 init'); return Promise.resolve(); }
+    $('btn-init').disabled = true;
+    $('bar').value = 0;
+    setStatus('loading');
+    var t0 = performance.now();
+    return engine.init({
+      onProgress: function (p) {
+        p = p || {};
+        if (typeof p.progress === 'number') {
+          $('bar').value = Math.max(0, Math.min(1, p.progress));
+        } else if (typeof p.loaded === 'number' && typeof p.total === 'number' && p.total > 0) {
+          $('bar').value = Math.max(0, Math.min(1, p.loaded / p.total));
+        }
+        var line = (p.phase || '?') + '  ' +
+          (typeof p.progress === 'number' ? Math.round(p.progress * 100) + '%  ' : '') +
+          (typeof p.loaded === 'number' ? fmtBytes(p.loaded) : '') +
+          (typeof p.total === 'number' && p.total > 0 ? ' / ' + fmtBytes(p.total) : '') +
+          (p.message ? '  ' + p.message : '');
+        log(line);
+      }
+    }).then(function () {
+      setStatus(engine.status);
+      $('bar').value = 1;
+      log('init 完成，用时 ' + Math.round(performance.now() - t0) + ' ms');
+    }).catch(function (err) {
+      setStatus(engine.status || 'error');
+      log('init 失败：' + ((err && err.message) || err));
+      if (err && Array.isArray(err.attempted)) {
+        log('尝试过的源（' + err.attempted.length + ' 个）：');
+        err.attempted.forEach(function (a, i) {
+          log('  ' + (i + 1) + ') [' + a.origin + '] ' + a.url + (a.wasmUrl ? '  wasm: ' + a.wasmUrl : '') +
+            (a.reason ? '  → ' + a.reason : ''));
+        });
+      }
+    }).then(function () {
+      var ok = engine.status === 'ready';
+      $('btn-init').disabled = ok;
+      $('btn-dispose').disabled = !ok;
+      $('btn-analyze').disabled = !ok;
+      $('btn-cam').disabled = !ok;
+      $('btn-probe').disabled = !ok;
+      $('init-hint').textContent = ok ? '✓ 模型已就绪' : '✗ 未就绪（看下面日志）';
+      setStatus(engine.status);
+    });
+  }
+
+  /* ---------- 读文件到 canvas 预览 ---------- */
+  function paintToPreview(file) {
+    var url = URL.createObjectURL(file);
+    var img = new Image();
+    img.onload = function () {
+      var cv = $('preview');
+      var max = 380;
+      var r = Math.min(max / img.width, (max * 0.75) / img.height, 1);
+      cv.width = Math.max(1, Math.round(img.width * r));
+      cv.height = Math.max(1, Math.round(img.height * r));
+      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+      URL.revokeObjectURL(url);
+    };
+    img.onerror = function () { log('预览失败：图片解不开'); URL.revokeObjectURL(url); };
+    img.src = url;
+  }
+
+  /* ---------- analyze ---------- */
+  function runAnalyze(input, samples, outEl, tag) {
+    var t0 = performance.now();
+    show(outEl, '// analyze 中…（' + tag + '）');
+    $('code').textContent = '-';
+    return engine.analyze(input, {
+      targetPoseId: $('target').value || undefined,
+      samples: samples
+    }).then(function (res) {
+      var ms = Math.round(performance.now() - t0);
+      show(outEl, pretty(res), !res.ok);
+      $('ms').textContent = ms + ' ms（' + tag + '）';
+      if (res.ok) {
+        $('brief').textContent = res.score + ' 分 · ' + res.poseId +
+          '（' + (res.pose && res.pose.name) + '）' + (res.mirrored ? ' · 镜像' : '') +
+          (res.lowConfidence ? ' · 低置信' : '');
+        $('code').textContent = '—（成功）';
+      } else {
+        $('brief').textContent = '失败';
+        $('code').textContent = res.error.code + '：' + res.error.message;
+      }
+      log(tag + ' → ' + (res.ok ? (res.score + ' 分 / ' + res.poseId) : res.error.code) + '，' + ms + ' ms');
+      return res;
+    }).catch(function (err) {
+      /* 引擎承诺不 throw，走到这里说明是引擎 bug，页面上要看得见 */
+      show(outEl, pretty({ ok: false, error: { code: 'ENGINE_THREW', message: String(err && err.message || err) } }), true);
+      $('code').textContent = 'ENGINE_THREW（引擎不该 throw）';
+      log('❌ 引擎抛异常：' + err);
+    });
+  }
+
+  /* ---------- 摄像头 ---------- */
+  function startCamera() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      log('这个浏览器没有 getUserMedia'); return Promise.resolve(null);
+    }
+    return navigator.mediaDevices.getUserMedia({
+      video: { width: { ideal: 1280 }, height: { ideal: 960 }, facingMode: 'user' },
+      audio: false
+    }).then(function (stream) {
+      camStream = stream;
+      var v = $('video');
+      v.srcObject = stream;
+      return new Promise(function (res) {
+        if (v.readyState >= 2 && v.videoWidth) { res(v); return; }
+        v.onloadedmetadata = function () { res(v); };
+      });
+    }).catch(function (err) {
+      log('摄像头失败：' + ((err && err.name) || err) + ' / ' + ((err && err.message) || ''));
+      return null;
+    });
+  }
+
+  function stopCamera() {
+    if (camStream) {
+      camStream.getTracks().forEach(function (t) { t.stop(); });
+      camStream = null;
+      $('video').srcObject = null;
+    }
+    $('btn-cam-stop').disabled = true;
+    $('btn-cam').disabled = !(engine && engine.status === 'ready');
+  }
+
+  function grabCamera() {
+    $('btn-cam').disabled = true;
+    $('btn-cam-stop').disabled = false;
+    startCamera().then(function (v) {
+      if (!v) { stopCamera(); return; }
+      log('画面 ' + v.videoWidth + 'x' + v.videoHeight + '，等 3 秒后抽 10 帧…');
+      return new Promise(function (r) { setTimeout(r, 3000); }).then(function () {
+        if (!camStream) { log('已被取消'); return; }
+        return runAnalyze(v, 10, $('out2'), '摄像头 10 帧');
+      });
+    }).then(function () {
+      setTimeout(stopCamera, 300);
+    });
+  }
+
+  /* ---------- 绑定 ---------- */
+  document.addEventListener('DOMContentLoaded', function () {
+    boot();
+
+    $('btn-init').addEventListener('click', init);
+    $('btn-dispose').addEventListener('click', function () {
+      engine.dispose();
+      setStatus(engine.status);
+      log('dispose() 已调用，status=' + engine.status);
+      $('btn-init').disabled = false;
+      $('btn-dispose').disabled = true;
+      $('btn-analyze').disabled = true;
+      $('btn-cam').disabled = true;
+      $('btn-probe').disabled = true;
+      $('init-hint').textContent = '已释放，可重新初始化';
+      stopCamera();
+    });
+
+    $('file').addEventListener('change', function (e) {
+      lastFile = e.target.files && e.target.files[0];
+      if (!lastFile) return;
+      log('选中文件：' + lastFile.name + '（' + fmtBytes(lastFile.size) + '，' + lastFile.type + '）');
+      paintToPreview(lastFile);
+      if (engine && engine.status === 'ready') {
+        runAnalyze(lastFile, Math.max(1, Number($('samples').value) || 1), $('out'), '文件 ' + lastFile.name);
+      } else {
+        show($('out'), '// 先点「初始化引擎」');
+      }
+    });
+
+    $('btn-analyze').addEventListener('click', function () {
+      if (!lastFile) { log('先选一个文件'); return; }
+      runAnalyze(lastFile, Math.max(1, Number($('samples').value) || 1), $('out'), '文件');
+    });
+
+    $('btn-cam').addEventListener('click', grabCamera);
+    $('btn-cam-stop').addEventListener('click', function () { log('手动停止摄像头'); stopCamera(); });
+
+    $('btn-probe').addEventListener('click', function () {
+      var src = camStream ? $('video') : (lastFile || null);
+      if (!src) { log('probe 需要一张照片或一个开着的摄像头'); return; }
+      var t0 = performance.now();
+      var r = engine.probe(src);
+      show($('out3'), pretty(r));
+      log('probe → ok=' + r.ok + ' coverage=' + r.coverage + '，' + Math.round(performance.now() - t0) + ' ms');
+      if (!r.ok) $('out3').className = 'err';
+    });
+  });
+})();
+</script>
+</body>
+</html>
