@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="奶蛙头像">
+  <ellipse cx="32" cy="53" rx="23" ry="6.5" fill="#E9C978" opacity=".5"/>
+  <path d="M32 7c14.4 0 24.5 10.2 24.5 24.6C56.5 46 46 55 32 55S7.5 46 7.5 31.6C7.5 17.2 17.6 7 32 7Z" fill="#FFD24A"/>
+  <path d="M32 7c14.4 0 24.5 10.2 24.5 24.6 0 4.2-.7 8-2 11.2-3.6-4.6-11.3-7.8-22.5-7.8S13.1 38.2 9.5 42.8a28.6 28.6 0 0 1-2-11.2C7.5 17.2 17.6 7 32 7Z" fill="#FFDC74"/>
+  <ellipse cx="22" cy="26" rx="6.6" ry="7.2" fill="#FFFCF2"/>
+  <ellipse cx="42" cy="26" rx="6.6" ry="7.2" fill="#FFFCF2"/>
+  <circle cx="23" cy="27.4" r="3.3" fill="#2E2A1E"/>
+  <circle cx="41" cy="27.4" r="3.3" fill="#2E2A1E"/>
+  <circle cx="24.2" cy="26" r="1.1" fill="#FFFCF2"/>
+  <circle cx="42.2" cy="26" r="1.1" fill="#FFFCF2"/>
+  <path d="M20 40.5c4.2 4.4 8.2 6.4 12 6.4s7.8-2 12-6.4" fill="none" stroke="#3B2E14" stroke-width="3.4" stroke-linecap="round"/>
+  <ellipse cx="14.4" cy="35" rx="3.4" ry="2.2" fill="#FFB48A" opacity=".75"/>
+  <ellipse cx="49.6" cy="35" rx="3.4" ry="2.2" fill="#FFB48A" opacity=".75"/>
+</svg>

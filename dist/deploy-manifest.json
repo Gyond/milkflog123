@@ -1,0 +1,238 @@
+{
+  "generator": "milk-frog-quiz/deploy/build-deploy.mjs",
+  "generatedAt": "2026-12-09T16:13:42.707Z",
+  "root": "milk-frog-quiz",
+  "fileCount": 28,
+  "totalBytes": 27556215,
+  "totalHuman": "26.28 MB",
+  "byExtension": {
+    ".png": 13,
+    ".gif": 1,
+    ".svg": 4,
+    ".css": 1,
+    ".html": 1,
+    ".js": 5,
+    ".task": 1,
+    ".mjs": 1,
+    ".wasm": 1
+  },
+  "contentTypes": {
+    ".png": "image/png",
+    ".gif": "image/gif",
+    ".svg": "image/svg+xml",
+    ".css": "text/css",
+    ".html": "text/html",
+    ".js": "text/javascript",
+    ".task": "application/octet-stream",
+    ".mjs": "text/javascript",
+    ".wasm": "application/wasm"
+  },
+  "contentTypeFull": {
+    ".png": "image/png",
+    ".gif": "image/gif",
+    ".svg": "image/svg+xml; charset=utf-8",
+    ".css": "text/css; charset=utf-8",
+    ".html": "text/html; charset=utf-8",
+    ".js": "text/javascript; charset=utf-8",
+    ".task": "application/octet-stream",
+    ".mjs": "text/javascript; charset=utf-8",
+    ".wasm": "application/wasm"
+  },
+  "vendorExpectedBytes": {
+    "vendor/tasks-vision/vision_bundle.mjs": 155990,
+    "vendor/tasks-vision/vision_wasm_internal.js": 336624,
+    "vendor/tasks-vision/vision_wasm_internal.wasm": 14665716,
+    "vendor/models/pose_landmarker_lite.task": 5777746
+  },
+  "vendor": {
+    "present": [
+      "vendor/tasks-vision/vision_bundle.mjs",
+      "vendor/tasks-vision/vision_wasm_internal.js",
+      "vendor/tasks-vision/vision_wasm_internal.wasm",
+      "vendor/models/pose_landmarker_lite.task"
+    ],
+    "missing": [
+      "vendor/models/pose_landmarker_full.task"
+    ],
+    "sizeMismatch": [],
+    "optionalMissing": [
+      "vendor/models/pose_landmarker_full.task"
+    ]
+  },
+  "files": [
+    {
+      "path": "assets/hero-still.png",
+      "bytes": 286822,
+      "sha256": "",
+      "contentType": "image/png"
+    },
+    {
+      "path": "assets/hero.gif",
+      "bytes": 1141386,
+      "sha256": "",
+      "contentType": "image/gif"
+    },
+    {
+      "path": "assets/poses/01_split_think.png",
+      "bytes": 399881,
+      "sha256": "",
+      "contentType": "image/png"
+    },
+    {
+      "path": "assets/poses/02_heart_hands.png",
+      "bytes": 399308,
+      "sha256": "",
+      "contentType": "image/png"
+    },
+    {
+      "path": "assets/poses/03_belly_laugh.png",
+      "bytes": 431756,
+      "sha256": "",
+      "contentType": "image/png"
+    },
+    {
+      "path": "assets/poses/04_horse_palm.png",
+      "bytes": 374163,
+      "sha256": "",
+      "contentType": "image/png"
+    },
+    {
+      "path": "assets/poses/05_stand_belly.png",
+      "bytes": 401777,
+      "sha256": "",
+      "contentType": "image/png"
+    },
+    {
+      "path": "assets/poses/06_thumbs_up.png",
+      "bytes": 359720,
+      "sha256": "",
+      "contentType": "image/png"
+    },
+    {
+      "path": "assets/poses/07_prone_chin.png",
+      "bytes": 386409,
+      "sha256": "",
+      "contentType": "image/png"
+    },
+    {
+      "path": "assets/poses/08_peace_tongue.png",
+      "bytes": 350340,
+      "sha256": "",
+      "contentType": "image/png"
+    },
+    {
+      "path": "assets/poses/09_kneel_tongue.png",
+      "bytes": 404672,
+      "sha256": "",
+      "contentType": "image/png"
+    },
+    {
+      "path": "assets/poses/10_side_lying.png",
+      "bytes": 437677,
+      "sha256": "",
+      "contentType": "image/png"
+    },
+    {
+      "path": "assets/poses/11_surprise_kick.png",
+      "bytes": 425990,
+      "sha256": "",
+      "contentType": "image/png"
+    },
+    {
+      "path": "assets/poses/12_horse_push.png",
+      "bytes": 567613,
+      "sha256": "",
+      "contentType": "image/png"
+    },
+    {
+      "path": "assets/ui/empty-frog.svg",
+      "bytes": 1058,
+      "sha256": "",
+      "contentType": "image/svg+xml"
+    },
+    {
+      "path": "assets/ui/favicon.svg",
+      "bytes": 493,
+      "sha256": "",
+      "contentType": "image/svg+xml"
+    },
+    {
+      "path": "assets/ui/frog-mark.svg",
+      "bytes": 1114,
+      "sha256": "",
+      "contentType": "image/svg+xml"
+    },
+    {
+      "path": "assets/ui/noise.svg",
+      "bytes": 459,
+      "sha256": "",
+      "contentType": "image/svg+xml"
+    },
+    {
+      "path": "css/style.css",
+      "bytes": 48665,
+      "sha256": "",
+      "contentType": "text/css"
+    },
+    {
+      "path": "index.html",
+      "bytes": 23149,
+      "sha256": "",
+      "contentType": "text/html"
+    },
+    {
+      "path": "js/camera.js",
+      "bytes": 13710,
+      "sha256": "",
+      "contentType": "text/javascript"
+    },
+    {
+      "path": "js/contract.js",
+      "bytes": 2932,
+      "sha256": "",
+      "contentType": "text/javascript"
+    },
+    {
+      "path": "js/engine.js",
+      "bytes": 79475,
+      "sha256": "",
+      "contentType": "text/javascript"
+    },
+    {
+      "path": "js/ui.js",
+      "bytes": 81570,
+      "sha256": "",
+      "contentType": "text/javascript"
+    },
+    {
+      "path": "vendor/models/pose_landmarker_lite.task",
+      "bytes": 5777746,
+      "sha256": "",
+      "contentType": "application/octet-stream"
+    },
+    {
+      "path": "vendor/tasks-vision/vision_bundle.mjs",
+      "bytes": 155990,
+      "sha256": "",
+      "contentType": "text/javascript"
+    },
+    {
+      "path": "vendor/tasks-vision/vision_wasm_internal.js",
+      "bytes": 336624,
+      "sha256": "",
+      "contentType": "text/javascript"
+    },
+    {
+      "path": "vendor/tasks-vision/vision_wasm_internal.wasm",
+      "bytes": 14665716,
+      "sha256": "",
+      "contentType": "application/wasm"
+    }
+  ],
+  "warnings": [],
+  "headers": {
+    "name": "_headers",
+    "bytes": 586,
+    "rules": 5
+  }
+}
