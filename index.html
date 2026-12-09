@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FFF8EA">
+<meta name="color-scheme" content="light">
+<meta name="description" content="奶蛙相似度大挑战：挑一个奶蛙动作，拍张同款照片，测测你有几分像奶蛙。">
+<title>你是奶蛙吗？· 奶蛙相似度大挑战</title>
+<link rel="icon" href="assets/ui/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css">
+<script defer src="js/contract.js"></script>
+<script defer src="js/engine.js"></script>
+<script defer src="js/camera.js"></script>
+<script defer src="js/ui.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">跳到主要内容</a>
+
+<div class="file-banner" id="fileBanner" role="alert" hidden>
+  <p class="file-banner__title">请用本地服务器打开（双击 start.bat）</p>
+  <p class="file-banner__text">你现在是 <code>file://</code> 直开，摄像头和识别模型都会被浏览器拦下。在项目目录跑 <code>python -m http.server 8000</code>，再打开 <code>http://localhost:8000</code> 就行。</p>
+</div>
+
+<div class="app" id="app">
+  <header class="topbar">
+    <button class="topbar__back" id="btnTopBack" type="button" aria-label="返回" hidden>
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5 8 12l7 7"/></svg>
+    </button>
+    <button class="brand" id="brandHome" type="button">
+      <img src="assets/ui/frog-mark.svg" width="32" height="32" alt="">
+      <span class="brand__text">奶蛙鉴定所</span>
+    </button>
+    <span class="topbar__tag">纯前端小游戏</span>
+  </header>
+
+  <main class="main" id="main">
+
+    <!-- ============ 首页 ============ -->
+    <section class="screen is-active" id="screen-home" data-screen="home" aria-labelledby="homeTitle" tabindex="-1">
+      <div class="hero">
+        <div class="hero__stage">
+          <span class="hero__spot" aria-hidden="true"></span>
+          <img class="hero__img" id="heroImg" src="assets/hero.gif" width="640" height="719"
+               alt="奶蛙捧着肚子的循环动图" fetchpriority="high" decoding="async">
+          <span class="hero__spark hero__spark--a" aria-hidden="true">✨</span>
+          <span class="hero__spark hero__spark--b" aria-hidden="true">💛</span>
+        </div>
+        <h1 class="hero__title" id="homeTitle">测测你有几分像奶蛙</h1>
+        <p class="hero__sub">挑一个奶蛙动作，拍张同款照片，30 秒出分数</p>
+      </div>
+
+      <div class="home__actions">
+        <button class="btn btn--primary btn--lg btn--block" id="btnStart" type="button">开始挑战</button>
+        <button class="btn btn--ghost btn--lg btn--block" id="btnHomeRank" type="button">查看排行榜</button>
+      </div>
+
+      <!-- 首屏先出画面和按钮，识别模型在后台悄悄加载 -->
+      <div class="engine-card" id="engineCard" hidden>
+        <p class="engine-card__label" id="engineCardLabel">识别模型准备中</p>
+        <span class="engine-card__pct" id="engineCardPct">0%</span>
+        <div class="progress progress--slim" role="progressbar" aria-label="识别模型加载进度"
+             aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="engineCardProgress">
+          <div class="progress__bar" id="engineCardBar"></div>
+        </div>
+        <p class="engine-card__note" id="engineCardNote">先挑动作、拍照都不耽误，模型好了才能自动打分</p>
+        <button class="btn btn--soft btn--sm engine-card__retry" id="btnEngineRetry" type="button" hidden>重新加载</button>
+      </div>
+      <p class="sr-only" id="engineLive" role="status" aria-live="polite"></p>
+
+      <div class="weights" aria-label="评分权重：姿势 60%，外形 40%">
+        <div class="weights__item"><b>60%</b><span>姿势</span></div>
+        <div class="weights__item"><b>40%</b><span>外形</span></div>
+      </div>
+      <p class="home__hint">拍照小贴士：全身入镜 · 光线充足 · 背景干净</p>
+      <p class="home__stat" id="homeStat">还没有人上榜，等你来当第一只奶蛙</p>
+
+      <!-- 分享闭环：链接按 location 动态生成，不写死任何域名 -->
+      <section class="share" id="homeShare" aria-labelledby="homeShareTitle">
+        <p class="share__title" id="homeShareTitle">🙌 拉朋友一起玩</p>
+        <p class="share__text">把这一页的链接丢进微信群，看谁最像奶蛙。</p>
+        <div class="share__row">
+          <input class="share__url" id="homeShareUrl" type="text" readonly
+                 aria-label="这一页的链接（可以长按复制）">
+          <button class="btn btn--soft btn--sm share__copy" id="btnHomeShareCopy" type="button">复制链接</button>
+        </div>
+        <p class="share__tip" id="homeShareTip" role="status" aria-live="polite"></p>
+      </section>
+    </section>
+
+    <!-- ============ 昵称 ============ -->
+    <section class="screen" id="screen-nickname" data-screen="nickname" aria-labelledby="nickTitle" tabindex="-1">
+      <div class="panel">
+        <p class="eyebrow">第 1 步 · 报上名来</p>
+        <h2 class="screen__title" id="nickTitle">先取个名字吧</h2>
+        <p class="screen__sub">会显示在排行榜上，12 字以内</p>
+
+        <form class="nick-form" id="nicknameForm" novalidate>
+          <label class="sr-only" for="nicknameInput">昵称</label>
+          <input class="input" id="nicknameInput" name="nickname" type="text" maxlength="12"
+                 placeholder="比如：奶蛙本蛙" autocomplete="nickname" enterkeyhint="go"
+                 aria-describedby="nicknameHint nicknameError">
+          <div class="nick-form__meta">
+            <span class="nick-form__hint" id="nicknameHint">中文、英文、emoji 都可以</span>
+            <span class="nick-form__count" id="nicknameCount">0/12</span>
+          </div>
+          <p class="field-error" id="nicknameError" role="alert" hidden></p>
+          <button class="btn btn--primary btn--lg btn--block" id="btnNickSubmit" type="submit" disabled>开始挑战</button>
+        </form>
+        <p class="panel__foot">排行榜只存在这台设备上，换设备就看不到啦</p>
+      </div>
+    </section>
+
+    <!-- ============ 挑战 ============ -->
+    <section class="screen" id="screen-challenge" data-screen="challenge" aria-labelledby="challengeTitle" tabindex="-1">
+      <div class="challenge__head">
+        <p class="eyebrow" id="challengeEyebrow">挑战者：—</p>
+        <h2 class="screen__title" id="challengeTitle">选一个奶蛙动作</h2>
+        <p class="screen__sub">照着大图摆好，拍下来就成</p>
+      </div>
+
+      <div class="notice notice--warn" id="engineNotice" hidden>
+        <p class="notice__title" id="engineNoticeTitle">识别引擎未就绪</p>
+        <p class="notice__text" id="engineNoticeText">这会儿没法自动识别照片，你也可以用「自评模式」玩，结果会标注“自评”。</p>
+        <div class="progress progress--slim" role="progressbar" aria-label="识别模型加载进度"
+             aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="engineNoticeProgress" hidden>
+          <div class="progress__bar" id="engineNoticeBar"></div>
+        </div>
+        <div class="notice__actions">
+          <button class="btn btn--sm btn--soft" id="btnNoticeRetry" type="button" hidden>重新加载</button>
+          <button class="btn btn--sm btn--ghost" id="btnManualMode" type="button">用自评模式</button>
+        </div>
+      </div>
+
+      <div class="target" id="targetCard">
+        <div class="target__empty" id="targetEmpty">
+          <span class="target__empty-icon" aria-hidden="true">🐸</span>
+          <p id="targetEmptyText">还没选动作，下面挑一个<br>或者点「随机一个」</p>
+        </div>
+        <div class="target__body" id="targetBody" hidden>
+          <div class="target__media">
+            <img id="targetImg" src="assets/poses/03_belly_laugh.png" alt="" width="320" height="320">
+            <span class="target__tag" id="targetTag">全身机位</span>
+          </div>
+          <div class="target__info">
+            <p class="target__kicker">目标动作</p>
+            <h3 class="target__name" id="targetName">—</h3>
+            <p class="target__stars" id="targetStars" aria-label="难度"></p>
+            <p class="target__tip" id="targetTip"></p>
+            <p class="target__alt" id="targetAlt" hidden>同一动作还有另一张参考图，拍照时可对照看看。</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="quick-row">
+        <button class="btn btn--sm btn--soft" id="btnRandomPose" type="button">🎲 随机一个</button>
+        <button class="btn btn--sm btn--soft" id="btnFreeMode" type="button" aria-pressed="false">🕺 自由发挥</button>
+      </div>
+
+      <h3 class="section-title">动作图鉴<span class="section-title__count">11</span></h3>
+      <div class="pose-grid" id="poseGrid"></div>
+
+      <h3 class="section-title">拍一张你的模仿照</h3>
+      <div class="shoot" id="shootPanel">
+        <div class="shoot__empty" id="shootEmpty">
+          <div class="shoot__icon" aria-hidden="true">
+            <svg viewBox="0 0 48 48" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 17.5A4.5 4.5 0 0 1 10.5 13h4l2.6-3.4A3 3 0 0 1 19.5 8h9a3 3 0 0 1 2.4 1.6L33.5 13h4A4.5 4.5 0 0 1 42 17.5v17A4.5 4.5 0 0 1 37.5 39h-27A4.5 4.5 0 0 1 6 34.5Z"/><circle cx="24" cy="25.5" r="7.5"/></svg>
+          </div>
+          <p class="shoot__title">拍一张同款姿势</p>
+          <p class="shoot__hint">全身入镜 · 光线充足 · 背景干净</p>
+          <div class="shoot__btns">
+            <button class="btn btn--primary btn--block" id="btnCamera" type="button">📷 打开摄像头</button>
+            <button class="btn btn--ghost btn--block" id="btnUpload" type="button">🖼 从相册选</button>
+          </div>
+          <p class="shoot__mode" id="shootMode" role="status" aria-live="polite" hidden></p>
+          <p class="shoot__note" id="shootNote">照片只在你的设备上处理</p>
+        </div>
+        <div class="shoot__preview" id="shootPreview" hidden>
+          <img class="shoot__img" id="previewImg" alt="你的照片预览" width="640" height="640">
+          <div class="shoot__btns shoot__btns--row">
+            <button class="btn btn--primary" id="btnUsePhoto" type="button">用这张</button>
+            <button class="btn btn--ghost" id="btnRetake" type="button">重拍</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="action-bar" id="actionBar">
+        <p class="action-bar__hint" id="analyzeHint">先挑一个动作</p>
+        <button class="btn btn--primary btn--lg" id="btnAnalyze" type="button" disabled>开始分析</button>
+      </div>
+    </section>
+
+    <!-- ============ 分析中 ============ -->
+    <section class="screen" id="screen-analyzing" data-screen="analyzing" aria-labelledby="analyzingTitle" tabindex="-1">
+      <div class="analyzing" id="analyzingBusy">
+        <div class="analyzing__orb" aria-hidden="true">
+          <span class="analyzing__frog">🐸</span>
+          <span class="analyzing__ring"></span>
+        </div>
+        <h2 class="screen__title" id="analyzingTitle">正在对比你和奶蛙</h2>
+        <p class="screen__sub" id="analyzingSub">看看姿势、外形差多少</p>
+        <div class="progress" role="progressbar" aria-label="分析进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="analyzingProgress">
+          <div class="progress__bar" id="analyzingBar"></div>
+        </div>
+        <p class="analyzing__wait" id="analyzingWaitHint" hidden>模型加载 0% · 好了马上自动开始</p>
+        <p class="analyzing__slow" id="analyzingSlow" hidden>比平时久一点，模型正在加载，再等等它…</p>
+        <button class="btn btn--ghost" id="btnCancelAnalyze" type="button">取消</button>
+        <button class="btn btn--quiet btn--sm" id="btnWaitManual" type="button" hidden>不想等？先自评</button>
+      </div>
+
+      <div class="analyzing-error" id="analyzingError" hidden>
+        <p class="analyzing-error__icon" aria-hidden="true">🙈</p>
+        <h2 class="screen__title" id="analyzingErrorTitle">这次没认出来</h2>
+        <p class="screen__sub" id="analyzingErrorText"></p>
+        <div class="analyzing-error__actions">
+          <button class="btn btn--primary btn--block" id="btnAnalyzeRetry" type="button">再试一次</button>
+          <button class="btn btn--ghost btn--block" id="btnAnalyzeManual" type="button">改用自评模式</button>
+          <button class="btn btn--quiet btn--block" id="btnAnalyzeBack" type="button">回到挑战</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 结果 ============ -->
+    <section class="screen" id="screen-result" data-screen="result" aria-labelledby="resultTitle" tabindex="-1">
+      <div class="result__hero">
+        <p class="eyebrow">鉴定完成</p>
+        <div class="ring" id="scoreRing">
+          <svg class="ring__svg" viewBox="0 0 120 120" aria-hidden="true">
+            <circle class="ring__track" cx="60" cy="60" r="52"></circle>
+            <circle class="ring__bar" id="ringProgress" cx="60" cy="60" r="52"></circle>
+          </svg>
+          <span class="ring__squish" aria-hidden="true"></span>
+          <div class="ring__center">
+            <span class="ring__num" id="scoreValue">0</span>
+            <span class="ring__unit">分</span>
+          </div>
+        </div>
+        <h2 class="screen__title" id="resultTitle">奶蛙相似度</h2>
+        <p class="result__tagline" id="resultTagline"></p>
+        <p class="result__badge" id="lowConfidenceBadge" hidden>把握不大</p>
+        <p class="result__rank" id="resultRank" hidden></p>
+      </div>
+
+      <div class="dims" id="dimensionList" aria-label="两个维度的得分：姿势和外形"></div>
+      <p class="dims__note" id="dimNote" hidden></p>
+
+      <div class="match" id="matchCard">
+        <div class="match__pair">
+          <figure class="match__item" id="yourPhotoWrap">
+            <img class="match__img" id="yourPhoto" alt="你拍的照片">
+            <figcaption>你</figcaption>
+          </figure>
+          <span class="match__vs" aria-hidden="true">≈</span>
+          <figure class="match__item match__item--pose">
+            <img class="match__img" id="resultPoseImg" src="assets/poses/03_belly_laugh.png" alt="">
+            <figcaption>奶蛙</figcaption>
+          </figure>
+        </div>
+        <div class="match__caption">
+          <span class="match__emoji" id="resultPoseEmoji">🤣</span>
+          <strong id="resultPoseName">捧腹大笑</strong>
+          <span class="match__mode" id="resultModeTag">AI 识别</span>
+        </div>
+      </div>
+
+      <p class="notice notice--soft" id="mismatchNote" hidden></p>
+
+      <div class="advice" id="adviceBox">
+        <p class="advice__title">🐸 奶蛙说</p>
+        <p class="advice__text" id="adviceText"></p>
+      </div>
+      <ul class="warning-list" id="warningList" hidden></ul>
+
+      <div class="result__actions">
+        <button class="btn btn--primary btn--lg btn--block" id="btnRetry" type="button">重新挑战</button>
+        <button class="btn btn--ghost btn--lg btn--block" id="btnResultRank" type="button">查看排行榜</button>
+      </div>
+
+      <section class="share" id="resultShare" aria-labelledby="resultShareTitle">
+        <p class="share__title" id="resultShareTitle">📣 让朋友也来测一次</p>
+        <p class="share__text">把链接发到群里，顺手报一下你多少分。</p>
+        <div class="share__row">
+          <input class="share__url" id="resultShareUrl" type="text" readonly
+                 aria-label="这一页的链接（可以长按复制）">
+          <button class="btn btn--soft btn--sm share__copy" id="btnResultShareCopy" type="button">复制链接</button>
+        </div>
+        <p class="share__tip" id="resultShareTip" role="status" aria-live="polite"></p>
+      </section>
+    </section>
+
+    <!-- ============ 排行榜 ============ -->
+    <section class="screen" id="screen-leaderboard" data-screen="leaderboard" aria-labelledby="boardTitle" tabindex="-1">
+      <div class="board__head">
+        <div>
+          <h2 class="screen__title" id="boardTitle">奶蛙排行榜</h2>
+          <p class="screen__sub" id="boardSub">识别榜按总分降序；自评成绩单独记，不计名次</p>
+        </div>
+        <button class="btn btn--quiet btn--sm" id="btnClearBoard" type="button">清空</button>
+      </div>
+
+      <div class="board__empty" id="boardEmpty" hidden>
+        <img src="assets/ui/empty-frog.svg" width="200" height="150" alt="">
+        <p class="board__empty-title">还没有人上榜</p>
+        <p class="board__empty-text">来当第一只奶蛙吧</p>
+        <button class="btn btn--primary" id="btnEmptyChallenge" type="button">去挑战</button>
+      </div>
+
+      <div id="boardRankedHead" hidden>
+        <h3 class="section-title">识别榜<span class="section-title__count" id="rankedCount">0</span></h3>
+        <ol class="board" id="boardList"></ol>
+        <p class="board__none" id="boardRankedEmpty" hidden>还没有识别成绩，去挑战一次吧</p>
+      </div>
+
+      <div id="boardManualHead" hidden>
+        <h3 class="section-title">自评成绩<span class="section-title__note">不计名次</span><span class="section-title__count" id="manualCount">0</span></h3>
+        <ol class="board board--manual" id="boardManualList" aria-label="自评成绩，不计名次"></ol>
+        <p class="board__none" id="boardManualEmpty" hidden>还没有自评成绩，用「自评模式」玩一局就有了</p>
+      </div>
+
+      <p class="board__foot" id="boardFoot">只保留前 100 名</p>
+    </section>
+
+    <p class="site-foot">本页为娱乐性质的小游戏，分数不代表任何专业评估。</p>
+  </main>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<input class="sr-only" id="fileInput" type="file" accept="image/*" tabindex="-1" aria-hidden="true">
+
+<!-- 系统相机入口：capture 让两端都直接唤起相机，不走「拍照/相册」二选一 -->
+<input class="sr-only" id="cameraInput" type="file" accept="image/*" capture="environment"
+       tabindex="-1" aria-hidden="true">
+
+<!-- ============ 摄像头 ============ -->
+<div class="modal" id="cameraModal" hidden>
+  <div class="modal__backdrop" data-close="camera"></div>
+  <div class="modal__sheet" role="dialog" aria-modal="true" aria-labelledby="cameraTitle">
+    <h2 class="modal__title" id="cameraTitle">对准奶蛙的姿势</h2>
+    <div class="camera">
+      <video class="camera__video" id="cameraVideo" playsinline autoplay muted></video>
+      <div class="camera__frame" aria-hidden="true"></div>
+      <p class="camera__tip" id="cameraTip">让全身进到虚线里 · 站远一点也没关系</p>
+      <div class="camera__error" id="cameraError" hidden>
+        <p class="camera__error-title" id="cameraErrorTitle">摄像头打不开</p>
+        <p class="camera__error-text" id="cameraErrorText"></p>
+      </div>
+    </div>
+
+    <!-- 实时预览起不来时的替代面板（真正隐藏掉视频框，不摆假预览） -->
+    <div class="camera-fallback" id="cameraFallback" hidden>
+      <p class="camera-fallback__icon" aria-hidden="true">📷</p>
+      <p class="camera-fallback__title" id="cameraFallbackTitle">实时预览用不了</p>
+      <p class="camera-fallback__text" id="cameraFallbackText">用系统相机拍一张，一样能算分。</p>
+      <div class="camera-fallback__actions">
+        <button class="btn btn--primary btn--block" id="btnCameraFallbackShoot" type="button">📷 用系统相机拍</button>
+        <button class="btn btn--ghost btn--block" id="btnCameraFallbackAlbum" type="button">🖼 从相册选</button>
+      </div>
+    </div>
+
+    <p class="camera__status" id="cameraStatus" role="status" aria-live="polite"></p>
+    <div class="modal__actions">
+      <button class="btn btn--primary btn--lg" id="btnShoot" type="button" disabled>拍照</button>
+      <button class="btn btn--ghost" id="btnFlipCamera" type="button">翻转</button>
+      <button class="btn btn--ghost" id="btnCameraClose" type="button">取消</button>
+    </div>
+    <button class="link-btn" id="btnCameraUpload" type="button">改用上传照片</button>
+  </div>
+</div>
+
+<!-- ============ 二次确认 ============ -->
+<div class="modal" id="confirmDialog" hidden>
+  <div class="modal__backdrop" data-close="confirm"></div>
+  <div class="modal__sheet modal__sheet--sm" role="alertdialog" aria-modal="true"
+       aria-labelledby="confirmTitle" aria-describedby="confirmText">
+    <h2 class="modal__title" id="confirmTitle">清空排行榜？</h2>
+    <p class="modal__text" id="confirmText">识别榜和自评成绩都会被删掉，删了就找不回来了。</p>
+    <div class="modal__actions modal__actions--end">
+      <button class="btn btn--ghost" id="btnConfirmCancel" type="button">再想想</button>
+      <button class="btn btn--danger" id="btnConfirmOk" type="button">确定清空</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 自评模式 ============ -->
+<div class="modal" id="manualDialog" hidden>
+  <div class="modal__backdrop" data-close="manual"></div>
+  <div class="modal__sheet" role="dialog" aria-modal="true" aria-labelledby="manualTitle" aria-describedby="manualDesc">
+    <p class="pill pill--warn">自评模式</p>
+    <h2 class="modal__title" id="manualTitle">给自己打个分</h2>
+    <p class="modal__text" id="manualDesc">自评模式：只算外形分，不计名次。</p>
+
+    <label class="field">
+      <span class="field__label">最像哪个奶蛙动作</span>
+      <select class="input" id="manualPoseSelect"></select>
+    </label>
+
+    <div class="field">
+      <span class="field__label">外形像不像 <i class="field__val" id="manualAppearanceVal">60</i></span>
+      <input class="range" type="range" id="manualAppearanceRange" min="0" max="100" step="5" value="60">
+    </div>
+    <p class="manual__hint">只算外形分：姿势这一项没有识别依据，结果里会标成「未评估」，不计名次。</p>
+
+    <p class="manual__total">外形分 = <b id="manualTotal">60</b> 分</p>
+    <div class="modal__actions">
+      <button class="btn btn--ghost" id="btnManualCancel" type="button">取消</button>
+      <button class="btn btn--primary" id="btnManualSubmit" type="button">生成结果</button>
+    </div>
+  </div>
+</div>
+
+<noscript>
+  <div class="file-banner"><p class="file-banner__title">需要开启 JavaScript</p><p class="file-banner__text">这个小游戏靠脚本运行，请在浏览器设置里允许 JavaScript 后刷新。</p></div>
+</noscript>
+
+</body>
+</html>
